@@ -1,4 +1,4 @@
-# Hi, I'm `@joraxettri123-cmd`
+# Hi, I'm Shankar Jora 
 
 A small selection of projects and things I'm exploring.
 
