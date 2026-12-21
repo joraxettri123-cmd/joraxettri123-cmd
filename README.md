@@ -4,7 +4,7 @@ A small selection of projects and things I'm exploring.
 
 ## Projects
 
-<img src="./assets/project-cards.svg" alt="Project cards for a London Travel Agent built with Google ADK, a Sudoku repository, and a hackathon notebook experiment." width="100%">
+<img src="./assets/project-cards.svg" alt="Project card for the London Travel Agent built with Google ADK, live weather, and TfL journey planning." width="100%">
 
 - [ADK Workshop](https://github.com/joraxettri123-cmd/adk-workshop) — a London Travel Agent built with Google ADK, live weather, and TfL journey planning.
 

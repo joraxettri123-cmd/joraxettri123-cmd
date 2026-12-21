@@ -1,10 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 220" role="img" aria-labelledby="title desc">
   <title id="title">Selected projects</title>
-  <desc id="desc">Three cards: a London Travel Agent, a Sudoku project, and a hackathon notebook experiment.</desc>
+  <desc id="desc">A London Travel Agent built with Google ADK, live weather, and TfL journey planning.</desc>
   <style>
     .card { animation: float 10s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-    .card:nth-child(2) { animation-delay: -3s; }
-    .card:nth-child(3) { animation-delay: -6s; }
     .surface { fill: #f6f8fa; stroke: #d0d7de; }
     .accent { fill: #087e78; }
     .title { fill: #1f2328; font: 600 18px system-ui, sans-serif; }
@@ -30,23 +28,5 @@
     <text class="label" x="28" y="112">Google ADK · live weather</text>
     <text class="label" x="28" y="138">TfL journey planning</text>
     <text class="label" x="28" y="178">ADK Workshop</text>
-  </g>
-  <g class="card">
-    <rect class="surface" x="332" y="12" width="296" height="196" rx="16"/>
-    <rect class="accent" x="352" y="36" width="4" height="36" rx="2"/>
-    <rect class="icon" x="376" y="43" width="28" height="28" rx="4"/>
-    <path class="icon" d="M385 43v28m10-28v28m-19-19h28m-28 10h28"/>
-    <text class="title" x="420" y="58">Sudoku</text>
-    <text class="label" x="352" y="112">Project repository</text>
-    <text class="label" x="352" y="178">Sudoku</text>
-  </g>
-  <g class="card">
-    <rect class="surface" x="656" y="12" width="296" height="196" rx="16"/>
-    <rect class="accent" x="676" y="36" width="4" height="36" rx="2"/>
-    <path class="icon" d="M700 45h22l6 6v20h-28V45Zm22 0v7h6m-20 5h14m-14 6h14"/>
-    <text class="title" x="740" y="58">Hackathon</text>
-    <text class="label" x="676" y="112">Notebook + HTML</text>
-    <text class="label" x="676" y="138">experiment</text>
-    <text class="label" x="676" y="178">Hackathon</text>
   </g>
 </svg>
