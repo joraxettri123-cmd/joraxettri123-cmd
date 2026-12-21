@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 220" role="img" aria-labelledby="title desc">
   <title id="title">Selected projects</title>
-  <desc id="desc">A London Travel Agent built with Google ADK, live weather, and TfL journey planning.</desc>
+  <desc id="desc">A London Travel Agent built with Google ADK that calls the Live Weather Checker and TfL Journey Planner agents. Open the ADK Workshop repository on GitHub.</desc>
   <style>
     .card { animation: float 10s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
     .surface { fill: #f6f8fa; stroke: #d0d7de; }
@@ -25,8 +25,8 @@
     <rect class="accent" x="28" y="36" width="4" height="36" rx="2"/>
     <path class="icon" d="M52 56h24l-3 15H55l-3-15Zm6 0 6-10 6 10m-9 5v5m6-5v5"/>
     <text class="title" x="92" y="58">London Travel Agent</text>
-    <text class="label" x="28" y="112">Google ADK · live weather</text>
-    <text class="label" x="28" y="138">TfL journey planning</text>
-    <text class="label" x="28" y="178">ADK Workshop</text>
+    <text class="label" x="28" y="112">Main agent built with Google ADK</text>
+    <text class="label" x="28" y="138">Calls two specialist agents</text>
+    <text class="label" x="28" y="178">Open ADK Workshop on GitHub →</text>
   </g>
 </svg>
