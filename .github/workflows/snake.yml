@@ -23,6 +23,91 @@ jobs:
             dist/github-contribution-grid-snake.svg
             dist/github-contribution-grid-snake-dark.svg?palette=github-dark
 
+      - name: Clip snake to contribution grid
+        run: |
+          python3 - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          namespace = "http://www.w3.org/2000/svg"
+          ET.register_namespace("", namespace)
+
+          for path in (
+              Path("dist/github-contribution-grid-snake.svg"),
+              Path("dist/github-contribution-grid-snake-dark.svg"),
+          ):
+              tree = ET.parse(path)
+              root = tree.getroot()
+              if root.tag != f"{{{namespace}}}svg":
+                  raise ValueError(f"{path} is not an SVG document")
+
+              style = root.find(f"{{{namespace}}}style")
+              cell_rule = re.search(r"\.c\s*\{([^}]*)\}", style.text or "") if style is not None else None
+              if cell_rule is None:
+                  raise ValueError(f"{path} has no contribution cell styles")
+
+              def cell_dimension(name):
+                  match = re.search(
+                      rf"(?:^|;)\s*{name}\s*:\s*([0-9.]+)px\s*(?:;|$)",
+                      cell_rule.group(1),
+                  )
+                  if match is None:
+                      raise ValueError(f"{path} has no CSS cell {name}")
+                  return float(match.group(1))
+
+              cell_width = cell_dimension("width")
+              cell_height = cell_dimension("height")
+              cells = [
+                  element
+                  for element in root.findall(f"{{{namespace}}}rect")
+                  if "c" in element.get("class", "").split()
+              ]
+              if not cells:
+                  raise ValueError(f"{path} has no contribution cells")
+
+              left = min(float(cell.get("x", "0")) for cell in cells) - 1
+              top = min(float(cell.get("y", "0")) for cell in cells) - 1
+              right = max(float(cell.get("x", "0")) + float(cell.get("width", cell_width)) for cell in cells) + 1
+              bottom = max(float(cell.get("y", "0")) + float(cell.get("height", cell_height)) for cell in cells) + 1
+
+              snakes = [
+                  element
+                  for element in root.findall(f"{{{namespace}}}rect")
+                  if "s" in element.get("class", "").split()
+              ]
+              if not snakes:
+                  raise ValueError(f"{path} has no animated snake rectangles")
+
+              definitions = ET.Element(f"{{{namespace}}}defs")
+              clip = ET.SubElement(
+                  definitions,
+                  f"{{{namespace}}}clipPath",
+                  {"id": "snake-grid-clip"},
+              )
+              ET.SubElement(
+                  clip,
+                  f"{{{namespace}}}rect",
+                  {
+                      "x": str(left),
+                      "y": str(top),
+                      "width": str(right - left),
+                      "height": str(bottom - top),
+                  },
+              )
+              root.insert(0, definitions)
+
+              group = ET.Element(
+                  f"{{{namespace}}}g",
+                  {"clip-path": "url(#snake-grid-clip)"},
+              )
+              for snake in snakes:
+                  root.remove(snake)
+                  group.append(snake)
+              root.append(group)
+              tree.write(path, encoding="utf-8", xml_declaration=False)
+          PY
+
       - name: Publish SVGs to output branch
         uses: crazy-max/ghaction-github-pages@df5cc2bfa78282ded844b354faee141f06b41865
         with:
