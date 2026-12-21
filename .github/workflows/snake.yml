@@ -60,51 +60,159 @@ jobs:
               cell_height = cell_dimension("height")
               cells = [
                   element
-                  for element in root.findall(f"{{{namespace}}}rect")
+                  for element in root.iter(f"{{{namespace}}}rect")
                   if "c" in element.get("class", "").split()
               ]
               if not cells:
                   raise ValueError(f"{path} has no contribution cells")
 
-              left = min(float(cell.get("x", "0")) for cell in cells) - 1
-              top = min(float(cell.get("y", "0")) for cell in cells) - 1
-              right = max(float(cell.get("x", "0")) + float(cell.get("width", cell_width)) for cell in cells) + 1
-              bottom = max(float(cell.get("y", "0")) + float(cell.get("height", cell_height)) for cell in cells) + 1
+              grid_left = min(float(cell.get("x", "0")) for cell in cells)
+              grid_top = min(float(cell.get("y", "0")) for cell in cells)
+              grid_right = max(
+                  float(cell.get("x", "0")) + float(cell.get("width", cell_width))
+                  for cell in cells
+              )
+              grid_bottom = max(
+                  float(cell.get("y", "0")) + float(cell.get("height", cell_height))
+                  for cell in cells
+              )
 
               snakes = [
                   element
-                  for element in root.findall(f"{{{namespace}}}rect")
+                  for element in root.iter(f"{{{namespace}}}rect")
                   if "s" in element.get("class", "").split()
               ]
               if not snakes:
                   raise ValueError(f"{path} has no animated snake rectangles")
 
-              definitions = ET.Element(f"{{{namespace}}}defs")
+              definitions = root.find(f"{{{namespace}}}defs")
+              if definitions is None:
+                  definitions = ET.Element(f"{{{namespace}}}defs")
+                  root.insert(0, definitions)
+              old_clip = definitions.find(
+                  f"{{{namespace}}}clipPath[@id='snake-grid-clip']"
+              )
+              if old_clip is not None:
+                  definitions.remove(old_clip)
               clip = ET.SubElement(
                   definitions,
                   f"{{{namespace}}}clipPath",
                   {"id": "snake-grid-clip"},
               )
+              clip_left = grid_left - 1
+              clip_top = grid_top - 1
+              clip_right = grid_right + 1
+              clip_bottom = grid_bottom + 1
               ET.SubElement(
                   clip,
                   f"{{{namespace}}}rect",
                   {
-                      "x": str(left),
-                      "y": str(top),
-                      "width": str(right - left),
-                      "height": str(bottom - top),
+                      "x": str(clip_left),
+                      "y": str(clip_top),
+                      "width": str(clip_right - clip_left),
+                      "height": str(clip_bottom - clip_top),
                   },
               )
-              root.insert(0, definitions)
 
-              group = ET.Element(
-                  f"{{{namespace}}}g",
-                  {"clip-path": "url(#snake-grid-clip)"},
+              parents = {
+                  child: parent
+                  for parent in root.iter()
+                  for child in parent
+              }
+              snake_parent = parents.get(snakes[0])
+              if snake_parent is None or any(
+                  parents.get(snake) is not snake_parent for snake in snakes
+              ):
+                  raise ValueError(f"{path} snake rectangles have inconsistent parents")
+              if snake_parent.get("clip-path") != "url(#snake-grid-clip)":
+                  if snake_parent is not root:
+                      raise ValueError(f"{path} snake rectangles are in an unexpected group")
+                  group = ET.Element(
+                      f"{{{namespace}}}g",
+                      {"clip-path": "url(#snake-grid-clip)"},
+                  )
+                  for snake in snakes:
+                      root.remove(snake)
+                      group.append(snake)
+                  root.append(group)
+
+              css = style.text or ""
+              translate_pattern = re.compile(
+                  r"translate\(\s*(-?[0-9.]+)px\s*,\s*(-?[0-9.]+)px\s*\)"
               )
+
+              def css_number(value):
+                  return f"{value:.6f}".rstrip("0").rstrip(".") or "0"
+
+              segment_ids = set()
               for snake in snakes:
-                  root.remove(snake)
-                  group.append(snake)
-              root.append(group)
+                  segment = next(
+                      (
+                          re.fullmatch(r"s([0-9]+)", name)
+                          for name in snake.get("class", "").split()
+                          if re.fullmatch(r"s([0-9]+)", name)
+                      ),
+                      None,
+                  )
+                  if segment is None:
+                      raise ValueError(f"{path} has a snake rectangle without a segment class")
+                  segment_id = segment.group(1)
+                  if segment_id in segment_ids:
+                      raise ValueError(f"{path} has duplicate snake segment {segment_id}")
+                  segment_ids.add(segment_id)
+
+                  x = float(snake.get("x", "0"))
+                  y = float(snake.get("y", "0"))
+                  width = float(snake.get("width", "0"))
+                  height = float(snake.get("height", "0"))
+                  min_x = grid_left - x
+                  max_x = grid_right - (x + width)
+                  min_y = grid_top - y
+                  max_y = grid_bottom - (y + height)
+                  if min_x > max_x or min_y > max_y:
+                      raise ValueError(f"{path} snake segment {segment_id} exceeds the grid")
+
+                  def clamp_translate(match):
+                      tx = min(max(float(match.group(1)), min_x), max_x)
+                      ty = min(max(float(match.group(2)), min_y), max_y)
+                      return f"translate({css_number(tx)}px,{css_number(ty)}px)"
+
+                  keyframes = re.search(
+                      rf"@keyframes\s+s{segment_id}\s*\{{",
+                      css,
+                  )
+                  if keyframes is None:
+                      raise ValueError(f"{path} has no keyframes for segment {segment_id}")
+                  base_rule = re.search(
+                      rf"\.s\.s{segment_id}\s*\{{",
+                      css[keyframes.end():],
+                  )
+                  if base_rule is None:
+                      raise ValueError(f"{path} has no base rule for segment {segment_id}")
+                  body_start = keyframes.end()
+                  body_end = body_start + base_rule.start()
+                  keyframe_body = css[body_start:body_end]
+                  updated_body, keyframe_count = translate_pattern.subn(
+                      clamp_translate,
+                      keyframe_body,
+                  )
+                  if keyframe_count == 0:
+                      raise ValueError(f"{path} has no translations for segment {segment_id}")
+                  css = css[:body_start] + updated_body + css[body_end:]
+
+                  base_start = body_end + (len(updated_body) - len(keyframe_body))
+                  base_end = css.find("}", base_start)
+                  base_body = css[base_start:base_end]
+                  updated_base, base_count = translate_pattern.subn(
+                      clamp_translate,
+                      base_body,
+                      count=1,
+                  )
+                  if base_count != 1:
+                      raise ValueError(f"{path} has no base translation for segment {segment_id}")
+                  css = css[:base_start] + updated_base + css[base_end:]
+
+              style.text = css
               tree.write(path, encoding="utf-8", xml_declaration=False)
           PY
 
